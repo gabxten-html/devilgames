@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>RÈGLES NON GARANTIES</title>
+
+<style>
+body {
+    margin: 0;
+    background: #111;
+    color: white;
+    font-family: Arial, sans-serif;
+    overflow: hidden;
+}
+
+#game {
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+}
+
+#player {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    background: white;
+    bottom: 40px;
+    left: 50px;
+}
+
+#ground {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 40px;
+    background: #444;
+}
+
+#message {
+    position: absolute;
+    top: 15px;
+    width: 100%;
+    text-align: center;
+    opacity: 0.85;
+}
+
+.blackout {
+    background: black !important;
+}
+
+.bug {
+    filter: contrast(200%) grayscale(100%) blur(1px);
+}
+
+button {
+    padding: 10px 20px;
+    font-size: 16px;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+<div id="game">
+    <div id="message"></div>
+    <div id="player"></div>
+    <div id="ground"></div>
+</div>
+
+<script>
+let level = 1;
+let x = 50;
+let y = 40;
+let vy = 0;
+let onGround = true;
+let dead = false;
+let inverted = false;
+let waiting = false;
+
+const player = document.getElementById("player");
+const message = document.getElementById("message");
+
+const texts = {
+    1: "➡️ avance pour commencer",
+    2: "Clique non… avance 3 fois",
+    3: "➡️ avance",
+    4: "⬆️ saute",
+    5: "Ne fais rien.",
+    6: "Le sol est sûr.",
+    7: "Pourquoi tu continues ?",
+    8: "Les contrôles sont normaux.",
+    9: "C'est la fin.",
+    10: "Bravo. Le jeu s'arrête ici."
+};
+
+function update() {
+    player.style.left = x + "px";
+    player.style.bottom = y + "px";
+}
+
+function nextLevel() {
+    level++;
+    x = 50;
+    y = 40;
+    vy = 0;
+    inverted = false;
+    waiting = false;
+    document.getElementById("ground").style.display = "block";
+    message.innerHTML = texts[level] || "";
+    update();
+
+    if (level === 5) {
+        waiting = true;
+        setTimeout(() => {
+            if (waiting) nextLevel();
+        }, 5000);
+    }
+
+    if (level === 6) {
+        setTimeout(() => {
+            document.getElementById("ground").style.display = "none";
+        }, 1000);
+    }
+
+    if (level === 8) inverted = true;
+
+    if (level === 10) endGame();
+}
+
+document.addEventListener("keydown", e => {
+    if (dead) return;
+
+    if (e.key === "ArrowDown") die();
+
+    if (e.key === "ArrowRight") {
+        x += inverted ? -20 : 20;
+        if (level === 3) nextLevel();
+        if (level === 1 && x > 300) nextLevel();
+    }
+
+    if (e.key === "ArrowLeft") {
+        x += inverted ? 20 : -20;
+        if (level === 3 && x < 10) nextLevel();
+    }
+
+    if (e.key === "ArrowUp" && onGround) {
+        vy = 15;
+        onGround = false;
+        if (level === 4) nextLevel();
+    }
+
+    update();
+});
+
+setInterval(() => {
+    if (!onGround && !dead) {
+        vy -= 1;
+        y += vy;
+        if (y <= 40) {
+            y = 40;
+            vy = 0;
+            onGround = true;
+        }
+        update();
+    }
+}, 50);
+
+function die() {
+    dead = true;
+    message.textContent = "";
+    document.body.classList.add("blackout");
+
+    setTimeout(() => {
+        document.body.classList.remove("blackout");
+        fakeBug();
+    }, 5000);
+}
+
+function fakeBug() {
+    document.body.classList.add("bug");
+    let bug = setInterval(() => {
+        player.style.left = Math.random() * window.innerWidth + "px";
+        player.style.bottom = Math.random() * window.innerHeight + "px";
+    }, 200);
+
+    setTimeout(() => {
+        clearInterval(bug);
+        document.body.classList.remove("bug");
+        reset();
+    }, 60000);
+}
+
+function reset() {
+    level = 1;
+    x = 50;
+    y = 40;
+    dead = false;
+    message.textContent = texts[1];
+    update();
+}
+
+function endGame() {
+    message.innerHTML = `
+        🎉 Bravo.<br><br>
+        <button onclick="reset()">Surprise</button>
+    `;
+}
+
+message.textContent = texts[1];
+update();
+</script>
+</body>
+</html>
